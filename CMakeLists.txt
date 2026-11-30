@@ -21,3 +21,11 @@ add_executable(torrent-client
 # --- Tests ---
 enable_testing()
 add_subdirectory(tests)
+
+add_library(bencode
+  src/bencode/decoder.cpp
+)
+
+target_include_directories(bencode PUBLIC src)
+
+target_link_libraries(torrent-client PRIVATE bencode)

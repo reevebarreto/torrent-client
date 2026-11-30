@@ -16,6 +16,12 @@ namespace bencode {
                 throw std::runtime_error("malformed integer: missing 'e'");
             }
             auto integer_string = data.substr(0, pos);
+            if (integer_string.empty()) {
+                throw std::runtime_error("malformed integer: no digits");
+            }
+            if (integer_string.length() > 1 && (integer_string[0] == '0' || (integer_string[0] == '-' && integer_string[1] == '0'))) {
+                throw std::runtime_error("malformed integer: leading zeros are not allowed");
+            }
             auto integer_value = std::stoll(std::string(integer_string));
             data.remove_prefix(pos + 1);
             return Value(integer_value);
