@@ -5,8 +5,25 @@
 
 namespace bencode {
     auto decode(std::string_view &data) -> Value {
+        if (data.empty()) {
+           throw std::runtime_error("unexpected end of input");
+        }
+        
         // if string
-        if (data[0] >= '0' && data[0] <= '9') {}
+        if (data[0] >= '0' && data[0] <= '9') {
+            auto colon_pos = data.find(':');
+            if (colon_pos == std::string_view::npos) {
+                throw std::runtime_error("malformed string: missing ':'");
+            }
+            auto string_length = std::stoull(std::string(data.substr(0, colon_pos)));
+            data.remove_prefix(colon_pos+1);
+            if (data.length() < string_length) {
+                throw std::runtime_error("malformed string: missing characters");
+            }
+            auto string_value = std::string(data.substr(0, string_length));
+            data.remove_prefix(string_length);
+            return string_value;
+        }
 
         // if integer
         else if (data[0] == 'i') {
