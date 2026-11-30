@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace bencode {
     auto decode(std::string_view &data) -> Value {
@@ -62,7 +63,23 @@ namespace bencode {
         }
         
         // if dict
-        else if (data[0] == 'd') {}
+        else if (data[0] == 'd') {
+            data.remove_prefix(1);
+            Dict result;
+            while (!data.empty() && data[0] != 'e') {
+                auto key = decode(data);
+                if (!std::holds_alternative<String>(key)) {
+                    throw std::runtime_error("malformed dict: key is not a string");
+                }
+                auto value = decode(data);
+                result.items_[std::get<String>(key)] = std::move(value);
+            }   
+            if (data.empty()) {
+                throw std::runtime_error("malformed dict: missing 'e'");
+            }
+            data.remove_prefix(1);
+            return Value(std::make_unique<Dict>(std::move(result)));
+        }
         
         // bad input
         else {

@@ -127,3 +127,43 @@ TEST(BencodeDecoderList, ThrowOnIncompleteList) {
     std::string_view data = "li42e";
     EXPECT_THROW(bencode::decode(data), std::runtime_error);
 }
+
+TEST(BencodeDecoderDict, DecodesBasicDict) {
+    std::string_view data = "d3:cow3:mooe";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::Dict>>(result));
+    auto& dict = std::get<std::unique_ptr<bencode::Dict>>(result);
+    ASSERT_EQ(dict->items_.size(), 1);
+    EXPECT_EQ(std::get<bencode::String>(dict->items_.at("cow")), "moo");
+}
+
+TEST(BencodeDecoderDict, DecodesEmptyDict) {
+    std::string_view data = "de";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::Dict>>(result));
+    auto& dict = std::get<std::unique_ptr<bencode::Dict>>(result);
+    ASSERT_EQ(dict->items_.size(), 0);
+}
+
+TEST(BencodeDecoderDict, DecodesIntegerValue) {
+    std::string_view data = "d3:keyi42ee";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::Dict>>(result));
+    auto& dict = std::get<std::unique_ptr<bencode::Dict>>(result);
+    EXPECT_EQ(std::get<bencode::Integer>(dict->items_.at("key")), 42);
+}
+
+TEST(BencodeDecoderDict, DecodesMultipleKeys) {
+    std::string_view data = "d3:cow3:moo4:spami42ee";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::Dict>>(result));
+    auto& dict = std::get<std::unique_ptr<bencode::Dict>>(result);
+    ASSERT_EQ(dict->items_.size(), 2);
+    EXPECT_EQ(std::get<bencode::String>(dict->items_.at("cow")), "moo");
+    EXPECT_EQ(std::get<bencode::Integer>(dict->items_.at("spam")), 42);
+}
+
+TEST(BencodeDecoderDict, ThrowOnMissingClosingE) {
+    std::string_view data = "d3:cow";
+    EXPECT_THROW(bencode::decode(data), std::runtime_error);
+}
