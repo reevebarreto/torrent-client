@@ -1,4 +1,6 @@
 #include "bencode/decoder.h"
+#include <algorithm>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -8,7 +10,7 @@ namespace bencode {
         if (data.empty()) {
            throw std::runtime_error("unexpected end of input");
         }
-        
+
         // if string
         if (data[0] >= '0' && data[0] <= '9') {
             auto colon_pos = data.find(':');
@@ -45,7 +47,19 @@ namespace bencode {
         }
 
         // if list
-        else if (data[0] == 'l') {}
+        else if (data[0] == 'l') {
+            data.remove_prefix(1);
+            List result;
+            while (!data.empty() && data[0] != 'e') {
+                auto value = decode(data);
+                result.items_.push_back(std::move(value));
+            }
+            if (data.empty()) {
+                throw std::runtime_error("malformed list: missing 'e'");
+            }
+            data.remove_prefix(1);
+            return Value(std::make_unique<List>(std::move(result)));
+        }
         
         // if dict
         else if (data[0] == 'd') {}

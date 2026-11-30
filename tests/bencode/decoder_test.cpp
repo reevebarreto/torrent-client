@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <variant>
@@ -84,5 +85,45 @@ TEST(BencodeDecoderString, ThrowOnIncompleteInput) {
 
 TEST(BencodeDecoderString, ThrowOnNoColonInString) {
     std::string_view data = "4spam";
+    EXPECT_THROW(bencode::decode(data), std::runtime_error);
+}
+
+TEST(BencodeDecoderList, DecodeList) {
+    std::string_view data = "li42e4:spami7ee";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::List>>(result));
+    auto& list = std::get<std::unique_ptr<bencode::List>>(result);
+
+    ASSERT_EQ(list->items_.size(), 3);
+    EXPECT_EQ(std::get<bencode::Integer>(list->items_[0]), 42);
+    EXPECT_EQ(std::get<bencode::String>(list->items_[1]), "spam");
+    EXPECT_EQ(std::get<bencode::Integer>(list->items_[2]), 7);
+}
+
+TEST(BencodeDecoderList, DecodeEmptyList) {
+    std::string_view data = "lee";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::List>>(result));
+    auto& list = std::get<std::unique_ptr<bencode::List>>(result);
+
+    ASSERT_EQ(list->items_.size(), 0);
+}
+
+TEST(BencodeDecoderList, DecodeNestedList) {
+    std::string_view data = "lli42eee";
+    auto result = bencode::decode(data);
+    ASSERT_TRUE(std::holds_alternative<std::unique_ptr<bencode::List>>(result));
+    auto& list = std::get<std::unique_ptr<bencode::List>>(result);
+
+    ASSERT_EQ(list->items_.size(), 1);
+
+    auto& inner_list = std::get<std::unique_ptr<bencode::List>>(list->items_[0]);
+
+    ASSERT_EQ(inner_list->items_.size(), 1);
+    EXPECT_EQ(std::get<bencode::Integer>(inner_list->items_[0]), 42);
+}
+
+TEST(BencodeDecoderList, ThrowOnIncompleteList) {
+    std::string_view data = "li42e";
     EXPECT_THROW(bencode::decode(data), std::runtime_error);
 }
