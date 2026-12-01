@@ -378,7 +378,7 @@ static std::string to_hex(const std::string &bytes) {
 TEST(MetainfoFromFile, ComputesCorrectInfoHash) {
   std::string bencode = "d"
                         "8:announce"
-                        "26:http://tracker.example.com"
+                        "6:4:info"
                         "4:info"
                         "d"
                         "4:name"
@@ -400,6 +400,7 @@ TEST(MetainfoFromFile, ComputesCorrectInfoHash) {
 
   auto info = metainfo::from_file(path);
 
+  EXPECT_EQ(info.announce, "4:info");
   EXPECT_EQ(info.info_hash.size(), 20);
   EXPECT_EQ(to_hex(info.info_hash), "93f2172106a658dbd489108dce634456d1049412");
 }

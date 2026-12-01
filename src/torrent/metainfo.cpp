@@ -13,6 +13,41 @@
 #include <string_view>
 
 namespace metainfo {
+  namespace {
+    auto find_info_bytes(std::string_view data)
+      -> std::string_view {
+      if (data.empty() || data.front() != 'd') {
+        throw std::runtime_error(
+          "malformed torrent: missing info key");
+      }
+
+      data.remove_prefix(1);
+      auto info_bytes = std::string_view{};
+      auto found_info = false;
+      while (!data.empty() && data.front() != 'e') {
+        auto key = bencode::decode(data);
+        if (!std::holds_alternative<bencode::String>(key)) {
+          throw std::runtime_error(
+            "malformed dict: key is not a string");
+        }
+
+        auto value = data;
+        bencode::decode(data);
+        if (std::get<bencode::String>(key) == "info") {
+          info_bytes =
+            value.substr(0, value.size() - data.size());
+          found_info = true;
+        }
+      }
+
+      if (!found_info) {
+        throw std::runtime_error(
+          "malformed torrent: missing info key");
+      }
+      return info_bytes;
+    }
+  } // namespace
+
   auto parse(const bencode::Value &root) -> Metainfo {
     // get the root dict
     auto &root_dict =
@@ -68,18 +103,7 @@ namespace metainfo {
     auto data =
       std::string(std::istreambuf_iterator<char>(file), {});
 
-    auto key_pos = data.find("4:info");
-    if (key_pos == std::string::npos) {
-      throw std::runtime_error(
-        "malformed torrent: missing info key");
-    }
-    auto info_start = key_pos + 6;
-    auto info_view =
-      std::string_view(data).substr(info_start);
-    bencode::decode(info_view);
-    auto info_end = data.size() - info_view.size();
-    auto info_bytes =
-      data.substr(info_start, info_end - info_start);
+    auto info_bytes = find_info_bytes(data);
 
     auto view = std::string_view(data);
     auto root = bencode::decode(view);
