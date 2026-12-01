@@ -16,4 +16,6 @@ namespace metainfo {
   };
 
   Metainfo parse(const bencode::Value &root);
+
+  Metainfo from_file(const std::string &path);
 } // namespace metainfo

@@ -3,7 +3,13 @@
 #include "bencode/decoder.h"
 
 #include <cstddef>
+#include <fstream>
+#include <ios>
+#include <iterator>
 #include <memory>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 
 namespace metainfo {
   auto parse(const bencode::Value &root) -> Metainfo {
@@ -37,5 +43,27 @@ namespace metainfo {
     }
 
     return result;
+  }
+
+  auto from_file(const std::string &path) -> Metainfo {
+    if (path.empty()) {
+      throw std::runtime_error(
+        "malformed path: no path provided");
+    }
+
+    auto file =
+      std::ifstream(path, std::ios::binary | std::ios::in);
+
+    if (!file.is_open()) {
+      throw std::runtime_error("could not open file: " +
+                               path);
+    }
+
+    auto data =
+      std::string(std::istreambuf_iterator<char>(file), {});
+
+    auto view = std::string_view(data);
+    auto root = bencode::decode(view);
+    return parse(root);
   }
 } // namespace metainfo

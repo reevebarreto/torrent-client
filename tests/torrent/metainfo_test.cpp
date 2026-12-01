@@ -2,6 +2,7 @@
 #include "torrent/metainfo.h"
 
 #include <exception>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string_view>
@@ -300,4 +301,46 @@ TEST(MetainfoParser, ThrowWrongAnnounceFieldType) {
 
   auto root = bencode::decode(data);
   EXPECT_THROW(metainfo::parse(root), std::exception);
+}
+
+TEST(MetainfoParser, ParsesValidFile) {
+  // write a known bencoded torrent to a temp file
+  std::string bencode = "d"
+                        "8:announce"
+                        "26:http://tracker.example.com"
+                        "4:info"
+                        "d"
+                        "4:name"
+                        "7:foo.iso"
+                        "12:piece length"
+                        "i262144e"
+                        "6:pieces"
+                        "20:AAAABBBBCCCCDDDDEEEE"
+                        "6:length"
+                        "i1048576e"
+                        "e"
+                        "e";
+
+  // write to a temp file
+  auto path = std::string("/tmp/test_valid.torrent");
+  {
+    std::ofstream f(path, std::ios::binary);
+    f << bencode;
+  } // file closes here
+
+  auto info = metainfo::from_file(path);
+
+  EXPECT_EQ(info.announce, "http://tracker.example.com");
+  EXPECT_EQ(info.name, "foo.iso");
+  EXPECT_EQ(info.pieces.size(), 1);
+}
+
+TEST(MetainfoFromFile, ThrowsOnMissingFile) {
+  EXPECT_THROW(
+    metainfo::from_file("/tmp/does_not_exist_xyz.torrent"),
+    std::runtime_error);
+}
+
+TEST(MetainfoFromFile, ThrowsOnEmptyPath) {
+  EXPECT_THROW(metainfo::from_file(""), std::runtime_error);
 }
