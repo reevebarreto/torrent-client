@@ -9,11 +9,11 @@ int main(int argc, char *argv[]) {
   }
 
   auto path     = argv[1];
-  auto metainfo = metainfo::from_file(path);
+  auto info = metainfo::from_file(path);
 
-  std::cout << "Announce: " << metainfo.announce << "\n";
-  std::cout << "Name:     " << metainfo.name << "\n";
-  std::cout << "Length:   " << metainfo.length << "\n";
-  std::cout << "Pieces:   " << metainfo.pieces.size()
-            << "\n";
+  std::cout << "Announce: " << info.announce << "\n";
+  std::cout << "Name:     " << info.name << "\n";
+  std::cout << "Length:   " << info.length << "\n";
+  std::cout << "Pieces:   " << info.pieces.size()
+            << "\n"
 }
