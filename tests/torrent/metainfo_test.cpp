@@ -347,22 +347,21 @@ TEST(MetainfoFromFile, ThrowsOnEmptyPath) {
 }
 
 TEST(MetainfoParser, ThrowOnMalformedPiecesLength) {
-  std::string_view data =
-    "d"
-    "8:announce"
-    "26:http://tracker.example.com"
-    "4:info"
-    "d"
-    "4:name"
-    "7:foo.iso"
-    "12:piece length"
-    "i262144e"
-    "6:pieces"
-    "19:AAAABBBBCCCCDDDDEEE"
-    "6:length"
-    "i1048576e"
-    "e"
-    "e";
+  std::string_view data = "d"
+                          "8:announce"
+                          "26:http://tracker.example.com"
+                          "4:info"
+                          "d"
+                          "4:name"
+                          "7:foo.iso"
+                          "12:piece length"
+                          "i262144e"
+                          "6:pieces"
+                          "19:AAAABBBBCCCCDDDDEEE"
+                          "6:length"
+                          "i1048576e"
+                          "e"
+                          "e";
 
   auto root = bencode::decode(data);
   EXPECT_THROW(metainfo::parse(root), std::runtime_error);
@@ -370,15 +369,16 @@ TEST(MetainfoParser, ThrowOnMalformedPiecesLength) {
 
 static std::string to_hex(const std::string &bytes) {
   std::string out;
-  for (unsigned char c : bytes)
+  for (unsigned char c : bytes) {
     out += std::format("{:02x}", c);
+  }
   return out;
 }
 
 TEST(MetainfoFromFile, ComputesCorrectInfoHash) {
   std::string bencode = "d"
                         "8:announce"
-                        "6:4:info"
+                        "26:http://tracker.example.com"
                         "4:info"
                         "d"
                         "4:name"
@@ -400,7 +400,44 @@ TEST(MetainfoFromFile, ComputesCorrectInfoHash) {
 
   auto info = metainfo::from_file(path);
 
-  EXPECT_EQ(info.announce, "4:info");
   EXPECT_EQ(info.info_hash.size(), 20);
-  EXPECT_EQ(to_hex(info.info_hash), "93f2172106a658dbd489108dce634456d1049412");
+  EXPECT_EQ(to_hex(info.info_hash),
+            "93f2172106a658dbd489108dce634456d1049412");
+}
+
+TEST(
+  MetainfoFromFile,
+  ComputesCorrectInfoHashWhenAnnounceContainsInfoSequence) {
+  // "announce" value contains "4:info" as a substring — the
+  // old find() approach would match here instead of the
+  // top-level key, producing the wrong hash.
+  std::string bencode = "d"
+                        "8:announce"
+                        "31:http://t.example.com/4:info/ann"
+                        "4:info"
+                        "d"
+                        "4:name"
+                        "7:foo.iso"
+                        "12:piece length"
+                        "i262144e"
+                        "6:pieces"
+                        "20:AAAABBBBCCCCDDDDEEEE"
+                        "6:length"
+                        "i1048576e"
+                        "e"
+                        "e";
+
+  auto path =
+    std::string("/tmp/test_infohash_ambiguous.torrent");
+  {
+    std::ofstream f(path, std::ios::binary);
+    f << bencode;
+  }
+
+  auto info = metainfo::from_file(path);
+
+  // the info dict bytes are the same as the standard
+  // fixture — hash must match
+  EXPECT_EQ(to_hex(info.info_hash),
+            "93f2172106a658dbd489108dce634456d1049412");
 }
