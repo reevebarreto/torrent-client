@@ -68,6 +68,9 @@ namespace metainfo {
 
     auto view = std::string_view(data);
     auto root = bencode::decode(view);
+    if (!view.empty()) {
+      throw std::runtime_error("malformed torrent: trailing data");
+    }
     return parse(root);
   }
 } // namespace metainfo
