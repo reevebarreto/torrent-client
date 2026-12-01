@@ -35,10 +35,14 @@ namespace metainfo {
     result.length =
       std::get<bencode::Integer>(info->items_.at("length"));
 
-    // split pieces into 20-byte chunks SHA-1 hashes
+    // split pieces into 20-byte SHA-1 hashes
     const auto &raw =
       std::get<bencode::String>(info->items_.at("pieces"));
-    for (size_t i = 0; i + 20 <= raw.size(); i += 20) {
+    if (raw.size() % 20 != 0) {
+      throw std::runtime_error(
+        "malformed torrent: pieces length is not a multiple of 20");
+    }
+    for (size_t i = 0; i < raw.size(); i += 20) {
       result.pieces.push_back(raw.substr(i, 20));
     }
 
