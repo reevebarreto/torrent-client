@@ -13,19 +13,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
+# --- torrent-lib (must be defined before add_subdirectory) ---
+add_library(torrent-lib
+  src/bencode/decoder.cpp
+  src/torrent/metainfo.cpp
+)
+target_include_directories(torrent-lib PUBLIC src)
+
 # --- Main executable ---
 add_executable(torrent-client
   src/main.cpp
 )
+target_link_libraries(torrent-client PRIVATE torrent-lib)
 
 # --- Tests ---
 enable_testing()
 add_subdirectory(tests)
-
-add_library(bencode
-  src/bencode/decoder.cpp
-)
-
-target_include_directories(bencode PUBLIC src)
-
-target_link_libraries(torrent-client PRIVATE bencode)
