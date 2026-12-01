@@ -15,5 +15,5 @@ int main(int argc, char *argv[]) {
   std::cout << "Name:     " << info.name << "\n";
   std::cout << "Length:   " << info.length << "\n";
   std::cout << "Pieces:   " << info.pieces.size()
-            << "\n"
+            << "\n";
 }
