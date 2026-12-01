@@ -13,12 +13,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
+# --- OpenSSL ---
+find_package(OpenSSL REQUIRED)
+
 # --- torrent-lib (must be defined before add_subdirectory) ---
 add_library(torrent-lib
   src/bencode/decoder.cpp
   src/torrent/metainfo.cpp
 )
 target_include_directories(torrent-lib PUBLIC src)
+target_link_libraries(torrent-lib PUBLIC OpenSSL::Crypto)
 
 # --- Main executable ---
 add_executable(torrent-client

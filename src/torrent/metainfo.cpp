@@ -7,6 +7,7 @@
 #include <ios>
 #include <iterator>
 #include <memory>
+#include <openssl/sha.h>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -40,7 +41,8 @@ namespace metainfo {
       std::get<bencode::String>(info->items_.at("pieces"));
     if (raw.size() % 20 != 0) {
       throw std::runtime_error(
-        "malformed torrent: pieces length is not a multiple of 20");
+        "malformed torrent: pieces length is not a "
+        "multiple of 20");
     }
     for (size_t i = 0; i < raw.size(); i += 20) {
       result.pieces.push_back(raw.substr(i, 20));
@@ -66,11 +68,34 @@ namespace metainfo {
     auto data =
       std::string(std::istreambuf_iterator<char>(file), {});
 
+    auto key_pos = data.find("4:info");
+    if (key_pos == std::string::npos) {
+      throw std::runtime_error(
+        "malformed torrent: missing info key");
+    }
+    auto info_start = key_pos + 6;
+    auto info_view =
+      std::string_view(data).substr(info_start);
+    bencode::decode(info_view);
+    auto info_end = data.size() - info_view.size();
+    auto info_bytes =
+      data.substr(info_start, info_end - info_start);
+
     auto view = std::string_view(data);
     auto root = bencode::decode(view);
     if (!view.empty()) {
-      throw std::runtime_error("malformed torrent: trailing data");
+      throw std::runtime_error(
+        "malformed torrent: trailing data");
     }
-    return parse(root);
+    auto result = parse(root);
+
+    result.info_hash.resize(20);
+    SHA1(reinterpret_cast<const unsigned char *>(
+           info_bytes.data()),
+         info_bytes.size(),
+         reinterpret_cast<unsigned char *>(
+           result.info_hash.data()));
+
+    return result;
   }
 } // namespace metainfo

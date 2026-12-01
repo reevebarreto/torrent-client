@@ -2,6 +2,7 @@
 #include "torrent/metainfo.h"
 
 #include <exception>
+#include <format>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <stdexcept>
@@ -365,4 +366,40 @@ TEST(MetainfoParser, ThrowOnMalformedPiecesLength) {
 
   auto root = bencode::decode(data);
   EXPECT_THROW(metainfo::parse(root), std::runtime_error);
+}
+
+static std::string to_hex(const std::string &bytes) {
+  std::string out;
+  for (unsigned char c : bytes)
+    out += std::format("{:02x}", c);
+  return out;
+}
+
+TEST(MetainfoFromFile, ComputesCorrectInfoHash) {
+  std::string bencode = "d"
+                        "8:announce"
+                        "26:http://tracker.example.com"
+                        "4:info"
+                        "d"
+                        "4:name"
+                        "7:foo.iso"
+                        "12:piece length"
+                        "i262144e"
+                        "6:pieces"
+                        "20:AAAABBBBCCCCDDDDEEEE"
+                        "6:length"
+                        "i1048576e"
+                        "e"
+                        "e";
+
+  auto path = std::string("/tmp/test_infohash.torrent");
+  {
+    std::ofstream f(path, std::ios::binary);
+    f << bencode;
+  }
+
+  auto info = metainfo::from_file(path);
+
+  EXPECT_EQ(info.info_hash.size(), 20);
+  EXPECT_EQ(to_hex(info.info_hash), "93f2172106a658dbd489108dce634456d1049412");
 }
