@@ -25,9 +25,9 @@ namespace metainfo {
     result.name =
       std::get<bencode::String>(info->items_.at("name"));
     result.piece_length = std::get<bencode::Integer>(
-      info->items_.at("piece_length"));
-    result.length = std::get<bencode::Integer>(
-      root_dict->items_.at("length"));
+      info->items_.at("piece length"));
+    result.length =
+      std::get<bencode::Integer>(info->items_.at("length"));
 
     // split pieces into 20-byte chunks SHA-1 hashes
     const auto &raw =
