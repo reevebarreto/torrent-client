@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace metainfo {
+namespace {
   auto find_info_bytes(std::string_view data)
     -> std::string_view {
     if (data.empty() || data.front() != 'd') {
@@ -45,7 +45,9 @@ namespace metainfo {
     }
     return info_bytes;
   }
+} // namespace
 
+namespace metainfo {
   auto parse(const bencode::Value &root) -> Metainfo {
     // get the root dict
     auto &root_dict =

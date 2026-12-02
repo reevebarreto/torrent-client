@@ -20,6 +20,7 @@ find_package(OpenSSL REQUIRED)
 add_library(torrent-lib
   src/bencode/decoder.cpp
   src/torrent/metainfo.cpp
+  src/tracker/http_tracker.cpp
 )
 target_include_directories(torrent-lib PUBLIC src)
 target_link_libraries(torrent-lib PUBLIC OpenSSL::Crypto)

@@ -1,6 +1,7 @@
 add_executable(torrent-client-tests
   bencode/decoder_test.cpp
   torrent/metainfo_test.cpp
+  tracker/http_tracker_test.cpp
 )
 
 target_link_libraries(torrent-client-tests

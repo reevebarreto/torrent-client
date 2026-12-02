@@ -4,7 +4,6 @@
 
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace metainfo {
@@ -20,6 +19,4 @@ namespace metainfo {
   Metainfo parse(const bencode::Value &root);
 
   Metainfo from_file(const std::string &path);
-
-  std::string_view find_info_bytes(std::string_view data);
 } // namespace metainfo
